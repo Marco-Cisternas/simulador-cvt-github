@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulador didáctico de una transmisión continuamente variable CVT con poleas, correa, cálculos, fallas y diagnóstico.">
+  <title>Simulador de transmisión CVT</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Transmisiones automáticas</p>
+        <h1>Simulador de transmisión CVT</h1>
+        <p class="hero-copy">Observe cómo las poleas variables modifican la relación, las revoluciones y el torque de salida.</p>
+      </div>
+      <div class="hero-actions" aria-label="Controles generales">
+        <button id="power-button" class="button button-primary" type="button" aria-pressed="true">Motor ON</button>
+        <button id="run-button" class="button" type="button" aria-pressed="true">Pausar</button>
+        <button id="reset-button" class="button" type="button">Restablecer</button>
+      </div>
+    </header>
+
+    <nav class="mode-tabs" aria-label="Seleccionar condición de funcionamiento">
+      <button class="mode-tab is-selected" type="button" data-mode="launch" aria-pressed="true">
+        <span>Arranque</span><small>Máxima reducción</small>
+      </button>
+      <button class="mode-tab" type="button" data-mode="acceleration" aria-pressed="false">
+        <span>Aceleración</span><small>Relación intermedia</small>
+      </button>
+      <button class="mode-tab" type="button" data-mode="cruise" aria-pressed="false">
+        <span>Crucero</span><small>Sobremarcha</small>
+      </button>
+      <button class="mode-tab" type="button" data-mode="reverse" aria-pressed="false">
+        <span>Reversa</span><small>Unidad inversora</small>
+      </button>
+    </nav>
+
+    <section class="panel simulation-panel" aria-labelledby="simulation-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="simulation-title">Funcionamiento de poleas y correa metálica</h2>
+          <p>El radio efectivo de cada polea cambia de forma opuesta para mantener la longitud de la correa.</p>
+        </div>
+        <span id="system-status" class="status-pill status-ok">Funcionamiento normal</span>
+      </div>
+
+      <div class="simulation-wrap">
+        <svg id="cvt-svg" viewBox="0 0 1200 570" role="img" aria-labelledby="cvt-svg-title cvt-svg-desc">
+          <title id="cvt-svg-title">Transmisión CVT con polea primaria, correa y polea secundaria</title>
+          <desc id="cvt-svg-desc">La polea primaria recibe el giro del motor y la secundaria entrega movimiento al diferencial. Los radios efectivos y la velocidad cambian con la relación seleccionada.</desc>
+        </svg>
+      </div>
+
+      <div class="legend" aria-label="Leyenda">
+        <span><i class="legend-line legend-input"></i>Entrada</span>
+        <span><i class="legend-line legend-belt"></i>Correa metálica</span>
+        <span><i class="legend-line legend-output"></i>Salida</span>
+        <span><i class="legend-dot legend-ok"></i>Normal</span>
+        <span><i class="legend-dot legend-warning"></i>Degradado</span>
+      </div>
+    </section>
+
+    <section class="metric-grid" aria-label="Resultados principales" aria-live="polite">
+      <article class="metric-card">
+        <span>Relación CVT</span>
+        <strong id="ratio-value">2,40 : 1</strong>
+        <small id="ratio-kind">Reducción</small>
+      </article>
+      <article class="metric-card">
+        <span>Revoluciones de salida</span>
+        <strong id="output-rpm-value">833 rpm</strong>
+        <small>antes del diferencial</small>
+      </article>
+      <article class="metric-card">
+        <span>Torque de salida</span>
+        <strong id="output-torque-value">316 Nm</strong>
+        <small>valor mecánico estimado</small>
+      </article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel controls-panel" aria-labelledby="controls-title">
+        <div class="panel-heading compact">
+          <div>
+            <h2 id="controls-title">Variables de operación</h2>
+            <p>Modifique los valores durante la demostración.</p>
+          </div>
+        </div>
+
+        <div class="control-list">
+          <label class="range-control" for="ratio-control">
+            <span>Relación ordenada <output id="ratio-output">2,40 : 1</output></span>
+            <input id="ratio-control" type="range" min="0.45" max="2.50" step="0.01" value="2.40">
+            <small>0,45 sobremarcha · 1,00 directa · 2,50 reducción</small>
+          </label>
+
+          <label class="range-control" for="rpm-control">
+            <span>Revoluciones de entrada <output id="rpm-output">2.000 rpm</output></span>
+            <input id="rpm-control" type="range" min="700" max="6000" step="50" value="2000">
+          </label>
+
+          <label class="range-control" for="torque-control">
+            <span>Torque de entrada <output id="torque-output">140 Nm</output></span>
+            <input id="torque-control" type="range" min="20" max="300" step="5" value="140">
+          </label>
+
+          <label class="range-control" for="throttle-control">
+            <span>Apertura del acelerador <output id="throttle-output">35 %</output></span>
+            <input id="throttle-control" type="range" min="0" max="100" step="1" value="35">
+          </label>
+
+          <label class="select-control" for="fault-control">
+            <span>Condición del sistema</span>
+            <select id="fault-control">
+              <option value="none">Sin falla</option>
+              <option value="low-pressure">Presión hidráulica baja</option>
+              <option value="belt-slip">Deslizamiento de correa</option>
+              <option value="speed-sensor">Sensor de velocidad de entrada</option>
+              <option value="ratio-solenoid">Solenoide de relación bloqueado</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel calculation-panel" aria-labelledby="calculation-title">
+        <div class="panel-heading compact">
+          <div>
+            <h2 id="calculation-title">Cálculo instantáneo</h2>
+            <p>Modelo ideal corregido por rendimiento y deslizamiento.</p>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <p><strong>Relación:</strong> i = n<sub>entrada</sub> / n<sub>salida</sub> = R<sub>secundaria</sub> / R<sub>primaria</sub></p>
+          <p><strong>Velocidad:</strong> n<sub>salida</sub> = n<sub>entrada</sub> / i</p>
+          <p><strong>Torque:</strong> T<sub>salida</sub> = T<sub>entrada</sub> · i · η</p>
+        </div>
+
+        <dl class="result-list">
+          <div><dt>Radio primario efectivo</dt><dd id="primary-radius">56 mm</dd></div>
+          <div><dt>Radio secundario efectivo</dt><dd id="secondary-radius">134 mm</dd></div>
+          <div><dt>Rendimiento aplicado</dt><dd id="efficiency-value">94 %</dd></div>
+          <div><dt>Deslizamiento</dt><dd id="slip-value">0 %</dd></div>
+          <div><dt>Velocidad estimada</dt><dd id="vehicle-speed-value">23 km/h</dd></div>
+          <div><dt>Torque estimado en ruedas</dt><dd id="wheel-torque-value">1.244 Nm</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <div class="content-grid lower-grid">
+      <section class="panel diagnostic-panel" aria-labelledby="diagnostic-title">
+        <div class="panel-heading compact">
+          <div>
+            <h2 id="diagnostic-title">Diagnóstico CVT</h2>
+            <p id="diagnostic-subtitle">Control de relación y presión hidráulica</p>
+          </div>
+        </div>
+        <dl class="diagnostic-list">
+          <div><dt>Estado</dt><dd id="diagnostic-state">Operación normal</dd></div>
+          <div><dt>Relación real</dt><dd id="actual-ratio-value">2,40 : 1</dd></div>
+          <div><dt>Presión de apriete</dt><dd id="pressure-value">7,5 bar</dd></div>
+          <div><dt>Temperatura estimada</dt><dd id="temperature-value">78 °C</dd></div>
+          <div><dt>Interpretación</dt><dd id="diagnostic-message">La TCM controla las poleas y mantiene la relación solicitada sin deslizamiento apreciable.</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel teaching-panel" aria-labelledby="teaching-title">
+        <div class="panel-heading compact">
+          <div>
+            <h2 id="teaching-title">Secuencia demostrativa</h2>
+            <p>Propuesta para un bloque breve de clases.</p>
+          </div>
+        </div>
+        <ol class="teaching-steps">
+          <li>Seleccione <strong>Arranque</strong> y observe la multiplicación de torque.</li>
+          <li>Mueva la relación hacia 1,00 y compare los radios efectivos.</li>
+          <li>Seleccione <strong>Crucero</strong> para mostrar la sobremarcha.</li>
+          <li>Aplique presión baja o deslizamiento y compare relación ordenada y real.</li>
+          <li>Seleccione <strong>Reversa</strong>: la unidad inversora cambia el sentido, no la correa.</li>
+        </ol>
+      </section>
+    </div>
+
+    <footer>
+      Modelo didáctico de CVT por poleas y correa metálica. Los valores de presión, temperatura y rendimiento son referenciales; consulte siempre la información del fabricante.
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
